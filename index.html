@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пользовательский интерфейс</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column with two big parts (exit ticket, homework); the sorter is a small instrument panel. */
+:root {
+  --bg: #f3f6fa;
+  --surface: #ffffff;
+  --ink: #14212f;
+  --muted: #4f6275;
+  --line: #d3deea;
+  --accent: #1c5fb8;
+  --accent-soft: #dde9f8;
+  --good: #1b7a46;
+  --good-soft: #def2e5;
+  --bad: #b3372b;
+  --bad-soft: #fae3df;
+  --warn: #9a6200;
+  --warn-soft: #fbefcf;
+  --font-body: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1620;
+    --surface: #152230;
+    --ink: #e6edf5;
+    --muted: #9db0c4;
+    --line: #29394b;
+    --accent: #7db2f3;
+    --accent-soft: #1a2f4a;
+    --good: #5fd08c;
+    --good-soft: #173523;
+    --bad: #ff8d7f;
+    --bad-soft: #43201d;
+    --warn: #f0c35a;
+    --warn-soft: #3a2f12;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1620;
+  --surface: #152230;
+  --ink: #e6edf5;
+  --muted: #9db0c4;
+  --line: #29394b;
+  --accent: #7db2f3;
+  --accent-soft: #1a2f4a;
+  --good: #5fd08c;
+  --good-soft: #173523;
+  --bad: #ff8d7f;
+  --bad-soft: #43201d;
+  --warn: #f0c35a;
+  --warn-soft: #3a2f12;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.55; }
+.wrap { max-width: 780px; margin: 0 auto; padding: 32px 18px 64px; display: flex; flex-direction: column; gap: 28px; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 6vw, 44px); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 22px; font-weight: 700; }
+h3 { font-size: 17px; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.note { color: var(--muted); font-size: 15px; }
+.mono { font-family: var(--font-mono); font-weight: 500; }
+.chip { font-family: var(--font-mono); font-weight: 700; font-size: 0.92em; background: var(--accent-soft); color: var(--accent); padding: 1px 7px; border-radius: 6px; white-space: nowrap; }
+
+.head { display: flex; flex-direction: column; gap: 14px; padding-top: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.04em; color: var(--accent); font-weight: 500; }
+.lead { color: var(--muted); max-width: 60ch; font-size: 18px; }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; }
+.jump a { text-decoration: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 14px; font-size: 15px; font-weight: 600; }
+.jump a:hover { border-color: var(--accent); color: var(--accent); }
+
+.part { display: flex; flex-direction: column; gap: 18px; scroll-margin-top: 16px; }
+.part-head { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid var(--accent); padding-bottom: 10px; }
+.part-head .badge { font-family: var(--font-mono); font-weight: 700; font-size: 13px; background: var(--accent); color: var(--bg); padding: 4px 10px; border-radius: 6px; white-space: nowrap; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+
+/* Exit ticket */
+.q { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.q + .q { border-top: 1px solid var(--line); padding-top: 18px; }
+.q legend { padding: 0; font-weight: 600; font-size: 18px; margin-bottom: 10px; display: flex; gap: 10px; }
+.q legend .n { font-family: var(--font-mono); color: var(--accent); flex: none; }
+.opt { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; background: var(--bg); }
+.opt:hover { border-color: var(--accent); }
+.opt input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--accent); flex: none; }
+.opt.right { border-color: var(--good); background: var(--good-soft); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.fb { font-size: 15px; padding: 10px 14px; border-radius: 8px; }
+.fb.good { background: var(--good-soft); color: var(--good); }
+.fb.bad { background: var(--bad-soft); color: var(--bad); }
+.fb b { font-weight: 700; }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field label, .field .lab { font-size: 14px; font-weight: 600; color: var(--muted); }
+.field input[type="text"], .field select {
+  font: inherit; font-size: 17px; width: 100%; min-width: 0; padding: 9px 12px; border-radius: 8px;
+  border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
+}
+.field input[type="text"]:focus-visible, .field select:focus-visible { border-color: var(--accent); outline-offset: 1px; }
+.light { display: flex; flex-wrap: wrap; gap: 8px; }
+.light label { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; background: var(--bg); font-size: 15px; }
+.light input { accent-color: var(--accent); width: 18px; height: 18px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.g { background: #2aa05a; } .dot.y { background: #e0a400; } .dot.r { background: #d24a3c; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn { font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; border-radius: 10px; padding: 10px 18px; border: 1.5px solid var(--accent); background: var(--accent); color: var(--bg); }
+.btn.ghost { background: var(--surface); color: var(--accent); }
+.btn:hover { filter: brightness(1.08); }
+.err { color: var(--bad); font-weight: 500; font-size: 15px; }
+.pass { border: 2px solid var(--accent); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 8px; background: var(--accent-soft); }
+.pass .score { font-family: var(--font-mono); font-size: 32px; font-weight: 700; color: var(--accent); line-height: 1.1; }
+.pass dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 15px; }
+.pass dt { color: var(--muted); }
+.pass dd { margin: 0; font-weight: 600; }
+
+/* Homework */
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; }
+tr:last-child td { border-bottom: 0; }
+.units { min-width: 420px; }
+.card ul, .card ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.where { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.where div { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--bg); font-size: 15px; }
+.where b { font-weight: 600; }
+.rules { border-left: 4px solid var(--warn); background: var(--warn-soft); border-radius: 0 8px 8px 0; padding: 10px 14px; font-size: 15px; }
+.rules b { color: var(--warn); }
+.starter { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 15px; }
+.sketch th, .sketch td { border: 1px dashed var(--line); text-align: center; }
+.sketch td.blank { height: 38px; }
+.sketch td.label { text-align: left; white-space: nowrap; font-weight: 500; }
+
+.sorter-rows { display: flex; flex-direction: column; gap: 12px; }
+.srow { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: end; }
+.loaded { font-size: 14px; color: var(--accent); font-weight: 500; min-height: 1.4em; }
+.out { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 16px; }
+.rank { list-style: none; padding: 0 !important; margin: 0; display: flex; flex-direction: column; gap: 8px !important; }
+.rank li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+.rank .pos { font-family: var(--font-mono); font-weight: 700; font-size: 18px; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: var(--accent); color: var(--bg); }
+.rank .what { display: flex; flex-direction: column; min-width: 0; }
+.rank .what b { font-weight: 600; }
+.rank .what span { font-size: 14px; color: var(--muted); font-family: var(--font-mono); word-break: break-word; }
+.ratio { font-size: 16px; font-weight: 500; }
+
+.checks { list-style: none; padding: 0 !important; display: flex; flex-direction: column; gap: 10px !important; }
+.checks label { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.checks input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--accent); flex: none; }
+
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .card { padding: 16px; }
+  .where { grid-template-columns: 1fr; }
+  .srow { grid-template-columns: 1fr 1fr; }
+  .srow .field:first-child { grid-column: 1 / -1; }
+  .pass dl { grid-template-columns: 1fr; gap: 0; }
+  .pass dd { margin-bottom: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="head">
+  <div class="eyebrow">ИНФОРМАТИКА · 7 КЛАСС</div>
+  <h1>Пользовательский интерфейс</h1>
+  <p class="lead">Сегодня ты сравнивал размеры текстового, звукового и видеофайла. Здесь два дела: выходной билет на уроке и домашнее задание.</p>
+  <nav class="jump" aria-label="Разделы">
+    <a href="#ticket">Выходной билет</a>
+    <a href="#homework">Домашнее задание</a>
+  </nav>
+</header>
+
+<!-- ============ ВЫХОДНОЙ БИЛЕТ ============ -->
+<section class="part" id="ticket" aria-labelledby="ticket-h">
+  <div class="part-head"><span class="badge">НА УРОКЕ · 3 МИНУТЫ</span><h2 id="ticket-h">Выходной билет</h2></div>
+  <p class="note">Ответь на три вопроса, впиши фамилию и нажми «Проверить». Покажи результат учителю на выходе из класса.</p>
+
+  <form class="card" id="ticket-form" novalidate>
+    <div id="questions"></div>
+
+    <div class="field">
+      <span class="lab" id="light-lab">Как ты понял тему? Мой «светофор»</span>
+      <div class="light" role="radiogroup" aria-labelledby="light-lab">
+        <label><input type="radio" name="light" value="зелёный: всё понятно"><span class="dot g"></span>всё понятно</label>
+        <label><input type="radio" name="light" value="жёлтый: есть вопросы"><span class="dot y"></span>есть вопросы</label>
+        <label><input type="radio" name="light" value="красный: нужна помощь"><span class="dot r"></span>нужна помощь</label>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="who">Фамилия, имя и класс</label>
+      <input type="text" id="who" autocomplete="off" maxlength="60" placeholder="Например, Иванова Мария, 7А">
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="btn">Проверить</button>
+      <span class="err" id="ticket-err" role="alert"></span>
+    </div>
+    <div id="result" aria-live="polite"></div>
+  </form>
+</section>
+
+<!-- ============ ДОМАШНЕЕ ЗАДАНИЕ ============ -->
+<section class="part" id="homework" aria-labelledby="hw-h">
+  <div class="part-head"><span class="badge">ДОМА · 15 МИНУТ</span><h2 id="hw-h">Домашнее задание</h2></div>
+
+  <div class="card">
+    <h3>Задание</h3>
+    <p>Найди на своём телефоне или компьютере <b>три файла</b>: текстовый, звуковой или фото, видео. Выпиши их размеры и расположи файлы по возрастанию размера. Объясни порядок в <b>3–5 предложениях</b>.</p>
+    <ol>
+      <li>Выбери три файла: текстовый, звуковой или фото, видео.</li>
+      <li>Узнай размер каждого файла (как это сделать, написано ниже).</li>
+      <li>Запиши в тетрадь: название, тип и размер с единицей измерения (байт, КБ, МБ).</li>
+      <li>Расположи файлы по возрастанию размера: от самого маленького к самому большому.</li>
+      <li>Объясни, почему порядок получился именно такой.</li>
+    </ol>
+    <div class="rules"><b>Правила.</b> Выбирай свои обычные файлы. Файлы никому не отправляй и ничего не удаляй: нужно только посмотреть размер.</div>
+  </div>
+
+  <div class="card">
+    <h3>Как узнать размер файла</h3>
+    <div class="where">
+      <div><b>Компьютер с Windows</b><span>Правая кнопка мыши по файлу, «Свойства», строка «Размер». Строку «На диске» не берём.</span></div>
+      <div><b>Телефон Android</b><span>Открой «Файлы» или «Галерею», нажми на файл и удерживай, затем «Свойства» или «Сведения».</span></div>
+      <div><b>iPhone и iPad</b><span>Открой «Файлы», нажми на файл и удерживай, затем «Информация» или «Свойства».</span></div>
+    </div>
+    <p class="note">Названия пунктов зависят от телефона. Ищи пункт, где показан размер.</p>
+  </div>
+
+  <div class="card">
+    <h3>Единицы измерения</h3>
+    <div class="table-scroll">
+      <table class="units">
+        <thead><tr><th>Единица</th><th>Сколько в ней</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">1 байт</td><td class="mono">8 бит</td></tr>
+          <tr><td class="mono">1 КБ</td><td class="mono">1024 байта</td></tr>
+          <tr><td class="mono">1 МБ</td><td class="mono">1024 КБ</td></tr>
+          <tr><td class="mono">1 ГБ</td><td class="mono">1024 МБ</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Размеры могут быть записаны в разных единицах. Чтобы сравнить файлы, переведи всё в одну единицу: из больших в меньшие умножай на 1024, из меньших в большие делись на 1024.</p>
+  </div>
+
+  <div class="card">
+    <h3>Запиши в тетради такую таблицу</h3>
+    <div class="table-scroll">
+      <table class="sketch">
+        <thead><tr><th>Тип файла</th><th>Название</th><th>Размер (с единицей)</th><th>Место по возрастанию</th></tr></thead>
+        <tbody>
+          <tr><td class="label">Текстовый</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+          <tr><td class="label">Звук или фото</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+          <tr><td class="label">Видео</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Объяснение (3–5 предложений)</h3>
+    <div class="starter">«Самый маленький файл — …, потому что … Самый большой файл — …, потому что в нём … Порядок получился такой, потому что …»</div>
+    <p class="note">Подсказка: в тексте считаются символы. Видео состоит из множества кадров и звука. Форматы со сжатием (MP3, MP4) уменьшают размер файла.</p>
+  </div>
+
+  <div class="card" id="sorter" aria-labelledby="sorter-h">
+    <h3 id="sorter-h">Сортировщик размеров</h3>
+    <p class="note">Впиши размеры трёх своих файлов с единицами. Сортировщик расставит их по возрастанию и переведёт в байты. Сравни результат со своей таблицей.</p>
+    <div class="sorter-rows">
+      <div class="srow">
+        <div class="field"><span class="lab">Текстовый файл</span></div>
+        <div class="field"><label for="v0">Размер</label><input type="text" id="v0" inputmode="decimal" autocomplete="off" maxlength="12" value="2"></div>
+        <div class="field"><label for="u0">Единица</label><select id="u0"></select></div>
+      </div>
+      <div class="srow">
+        <div class="field"><span class="lab">Звук или фото</span></div>
+        <div class="field"><label for="v1">Размер</label><input type="text" id="v1" inputmode="decimal" autocomplete="off" maxlength="12" value="3,5"></div>
+        <div class="field"><label for="u1">Единица</label><select id="u1"></select></div>
+      </div>
+      <div class="srow">
+        <div class="field"><span class="lab">Видео</span></div>
+        <div class="field"><label for="v2">Размер</label><input type="text" id="v2" inputmode="decimal" autocomplete="off" maxlength="12" value="48"></div>
+        <div class="field"><label for="u2">Единица</label><select id="u2"></select></div>
+      </div>
+    </div>
+    <div class="actions"><button type="button" class="btn ghost" id="clear">Очистить</button><span class="loaded" id="loaded" aria-live="polite">Сейчас показан пример. Впиши свои размеры.</span></div>
+    <div class="out" id="sout" aria-live="polite"></div>
+  </div>
+
+  <div class="card">
+    <h3>★ Бонус</h3>
+    <ol>
+      <li>Переведи размер самого большого файла в байты.</li>
+      <li>Во сколько раз самый большой файл больше самого маленького?</li>
+      <li>Какой интерфейс ты использовал, когда искал файлы: графический или сенсорный? Назови два элемента интерфейса, на которые ты нажимал.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3>Перед сдачей проверь</h3>
+    <ul class="checks">
+      <li><label><input type="checkbox"> Выбраны три файла: текстовый, звуковой или фото, видео.</label></li>
+      <li><label><input type="checkbox"> У каждого размера записана единица измерения.</label></li>
+      <li><label><input type="checkbox"> Файлы расположены от самого маленького к самому большому.</label></li>
+      <li><label><input type="checkbox"> Объяснение занимает 3–5 предложений и отвечает на вопрос «почему».</label></li>
+    </ul>
+    <p class="note">Срок сдачи назовёт учитель.</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+
+  /* ---------- Выходной билет ---------- */
+  var QUESTIONS = [
+    { q: "Что такое пользовательский интерфейс?",
+      opts: ["Программа, которая ускоряет работу компьютера",
+             "Средства, с помощью которых человек управляет компьютером или программой и получает результат",
+             "Устройство, в котором хранятся все файлы"],
+      right: 1,
+      why: "Интерфейс — это посредник между человеком и компьютером: окна, кнопки, касания, команды." },
+    { q: "Как в Проводнике узнать размер файла?",
+      opts: ["Двойной щелчок по файлу, посмотреть на значок",
+             "Правая кнопка мыши, «Свойства», строка «На диске»",
+             "Правая кнопка мыши, «Свойства», строка «Размер»"],
+      right: 2,
+      why: "Берём строку «Размер», а не «Размер на диске». Он указан в байтах, КБ или МБ." },
+    { q: "Ты записал одну и ту же фразу в три файла по 10 секунд: текст, звук и видео. Какой файл окажется самым большим и почему?",
+      opts: ["Видео: в нём много кадров и ещё звук",
+             "Текст: в нём больше всего символов",
+             "Звук: он всегда тяжелее видео"],
+      right: 0,
+      why: "Размер видео складывается из кадров и звука, поэтому оно самое тяжёлое. Текст самый лёгкий." }
+  ];
+
+  var qBox = $("questions");
+  qBox.innerHTML = QUESTIONS.map(function (item, qi) {
+    return '<fieldset class="q" id="q' + qi + '"><legend><span class="n">' + (qi + 1) + '</span><span>' + esc(item.q) + '</span></legend>' +
+      item.opts.map(function (o, oi) {
+        return '<label class="opt" id="o' + qi + '-' + oi + '"><input type="radio" name="q' + qi + '" value="' + oi + '"><span>' + esc(o) + "</span></label>";
+      }).join("") + '<div id="fb' + qi + '"></div></fieldset>';
+  }).join("");
+
+  function resetMarks() {
+    QUESTIONS.forEach(function (item, qi) {
+      $("fb" + qi).innerHTML = "";
+      item.opts.forEach(function (_, oi) { $("o" + qi + "-" + oi).className = "opt"; });
+    });
+    $("result").innerHTML = "";
+  }
+  qBox.addEventListener("change", function () { $("ticket-err").textContent = ""; });
+
+  $("ticket-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var err = $("ticket-err");
+    var answers = QUESTIONS.map(function (_, qi) {
+      var el = document.querySelector('input[name="q' + qi + '"]:checked');
+      return el ? Number(el.value) : -1;
+    });
+    if (answers.some(function (a) { return a < 0; })) { err.textContent = "Ответь на все три вопроса."; return; }
+    var who = $("who").value.trim();
+    if (!who) { err.textContent = "Впиши фамилию, имя и класс."; $("who").focus(); return; }
+    err.textContent = "";
+    resetMarks();
+
+    var score = 0;
+    QUESTIONS.forEach(function (item, qi) {
+      var ok = answers[qi] === item.right;
+      if (ok) score++;
+      $("o" + qi + "-" + item.right).classList.add("right");
+      if (!ok) $("o" + qi + "-" + answers[qi]).classList.add("wrong");
+      $("fb" + qi).innerHTML = '<div class="fb ' + (ok ? "good" : "bad") + '"><b>' + (ok ? "Верно. " : "Правильный ответ выделен зелёным. ") + "</b>" + esc(item.why) + "</div>";
+    });
+
+    var lightEl = document.querySelector('input[name="light"]:checked');
+    var light = lightEl ? lightEl.value : "не выбран";
+    var now = new Date();
+    var when = now.toLocaleDateString("ru-RU") + ", " + now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+
+    $("result").innerHTML =
+      '<div class="pass"><div class="note">Покажи этот экран учителю</div>' +
+      '<div class="score">' + score + " из " + QUESTIONS.length + "</div>" +
+      "<dl><dt>Ученик</dt><dd>" + esc(who) + "</dd><dt>Светофор</dt><dd>" + esc(light) + "</dd><dt>Время</dt><dd>" + esc(when) + "</dd></dl>" +
+      '<div class="actions"><button type="button" class="btn ghost" id="again">Пройти заново</button></div></div>';
+    $("again").addEventListener("click", function () {
+      $("ticket-form").reset(); resetMarks(); $("ticket-err").textContent = "";
+      $("ticket").scrollIntoView();
+    });
+    $("result").scrollIntoView({ block: "nearest" });
+  });
+
+  /* ---------- Сортировщик размеров ---------- */
+  var UNITS = [["байт", 1], ["КБ", 1024], ["МБ", 1048576], ["ГБ", 1073741824]];
+  var LABELS = ["Текстовый файл", "Звук или фото", "Видео"];
+  [0, 1, 2].forEach(function (i) {
+    $("u" + i).innerHTML = UNITS.map(function (u, k) { return '<option value="' + k + '">' + u[0] + "</option>"; }).join("");
+  });
+  $("u0").value = "1"; $("u1").value = "2"; $("u2").value = "2";
+
+  function fmt(n, digits) { return n.toLocaleString("ru-RU", { maximumFractionDigits: digits }); }
+
+  function renderSort() {
+    var out = $("sout"), items = [], problem = null;
+    for (var i = 0; i < 3; i++) {
+      var raw = $("v" + i).value.replace(/\s+/g, "").replace(",", ".");
+      var val = Number(raw);
+      if (raw === "") { problem = "Впиши размер файла: " + LABELS[i].toLowerCase() + "."; break; }
+      if (!isFinite(val) || val <= 0 || val > 1e9) { problem = "Размер файла «" + LABELS[i].toLowerCase() + "» должен быть положительным числом, например 3,5."; break; }
+      var u = UNITS[Number($("u" + i).value)];
+      items.push({ label: LABELS[i], val: val, unit: u[0], bytes: val * u[1] });
+    }
+    if (problem) { out.innerHTML = '<p class="err">' + esc(problem) + "</p>"; return; }
+
+    var sorted = items.slice().sort(function (a, b) { return a.bytes - b.bytes; });
+    var html = '<ol class="rank">' + sorted.map(function (it, idx) {
+      return '<li><span class="pos">' + (idx + 1) + '</span><span class="what"><b>' + esc(it.label) + "</b><span>" +
+        esc(fmt(it.val, 3) + " " + it.unit + " = " + fmt(Math.round(it.bytes), 0) + " байт") + "</span></span></li>";
+    }).join("") + "</ol>";
+
+    var small = sorted[0], big = sorted[2];
+    if (big.bytes === small.bytes) {
+      html += '<p class="ratio">Все три файла одного размера.</p>';
+    } else {
+      var r = big.bytes / small.bytes;
+      var rtxt = r >= 10 ? fmt(Math.round(r), 0) : fmt(Math.round(r * 10) / 10, 1);
+      html += '<p class="ratio">Самый большой файл (' + esc(big.label.toLowerCase()) + ") больше самого маленького (" + esc(small.label.toLowerCase()) + ") примерно в <b>" + esc(rtxt) + "</b> раз.</p>";
+    }
+    out.innerHTML = html;
+  }
+
+  ["v0", "v1", "v2", "u0", "u1", "u2"].forEach(function (id) {
+    $(id).addEventListener("input", function () { $("loaded").textContent = ""; renderSort(); });
+    $(id).addEventListener("change", function () { $("loaded").textContent = ""; renderSort(); });
+  });
+  $("clear").addEventListener("click", function () {
+    ["v0", "v1", "v2"].forEach(function (id) { $(id).value = ""; });
+    $("loaded").textContent = ""; renderSort(); $("v0").focus();
+  });
+  renderSort();
+})();
+</script>
+</body>
+</html>
